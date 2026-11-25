@@ -2,8 +2,6 @@
 using System.Collections.Generic;
 using KSP.UI.Screens;
 
-
-#if !DUMMY
 namespace ClickThroughFix
 {
     internal class PartEAPS
@@ -72,7 +70,7 @@ namespace ClickThroughFix
 
         // this whole mess below is to work around a stock bug.
         // The bug is that the editor ignores the lock when the Action Group pane is shown.
-        // So we have to each time, clear all locks and then reset those which were active when 
+        // So we have to each time, clear all locks and then reset those which were active when
         // the mouse moved over a protected window
         void Update()
         {
@@ -80,7 +78,6 @@ namespace ClickThroughFix
                 return;
             if (ClickThruBlocker.CTBWin.activeBlockerCnt > 0)
             {
-                //Log.Info("Setting Mouse.HoveredPart to null & deselecting all parts");
                 Mouse.HoveredPart = null;
 
                 if (EditorLogic.fetch == null)
@@ -89,7 +86,7 @@ namespace ClickThroughFix
                 }
                 for (int i = EditorLogic.fetch.ship.Parts.Count - 1; i >= 0; i--)
                 {
-                    EditorActionPartSelector selector = partEAPSDict[EditorLogic.fetch.ship.Parts[i].persistentId].eaps; // EditorLogic.fetch.ship.Parts[i].GetComponent<EditorActionPartSelector>();
+                    EditorActionPartSelector selector = partEAPSDict[EditorLogic.fetch.ship.Parts[i].persistentId].eaps;
                     if (selector != null)
                         selector.Deselect();
                 }
@@ -99,9 +96,8 @@ namespace ClickThroughFix
                     if (EditorActionGroups.Instance.HasSelectedParts())
                         EditorActionGroups.Instance.ClearSelection(true);
                    for (int i = ClickThruBlocker.CTBWin.selectedParts.Count - 1; i >= 0; i--)
-                    //for (int i = 0; i < ClickThruBlocker.CTBWin.selectedParts.Count; i++)
                     {
-                        EditorActionPartSelector selector = partEAPSDict[ClickThruBlocker.CTBWin.selectedParts[i].persistentId].eaps; //                                 ClickThruBlocker.CTBWin.selectedParts[i].GetComponent<EditorActionPartSelector>();
+                        EditorActionPartSelector selector = partEAPSDict[ClickThruBlocker.CTBWin.selectedParts[i].persistentId].eaps;
                         if (selector != null)
                             EditorActionGroups.Instance.AddToSelection(selector);
                     }
@@ -110,13 +106,10 @@ namespace ClickThroughFix
 
         }
 
-        //static internal long timeTics = 0;
         int d;
         void LateUpdate()
         {
-            if (HighLogic.CurrentGame == null ||
-                Settings.focusFollowsclick) // ||
-                //(!HighLogic.CurrentGame.Parameters.CustomParams<CTB>().focusFollowsclick && !HighLogic.LoadedSceneIsEditor))
+            if (HighLogic.CurrentGame == null || Settings.focusFollowsclick)
                 return;
 
             d = -1;
@@ -124,8 +117,7 @@ namespace ClickThroughFix
             {
                 foreach (var w in ClickThruBlocker.winList)
                 {
-                    //Log.Info("LateUpdate, w.Value.lastUpdated: " + w.Value.lastUpdated);
-                    if (w.Value.lastUpdated + 4 < CBTGlobalMonitor.globalTimeTics) //+ 0.05 < Planetarium.GetUniversalTime())
+                    if (w.Value.lastUpdated + 4 < CBTGlobalMonitor.globalTimeTics)
                     {
                         d = w.Key;
                         win = w.Value;
@@ -140,4 +132,3 @@ namespace ClickThroughFix
         }
     }
 }
-#endif

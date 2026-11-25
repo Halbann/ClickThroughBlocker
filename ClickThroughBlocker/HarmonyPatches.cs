@@ -1,4 +1,3 @@
-#if !DUMMY
 using HarmonyLib;
 using System.Collections;
 using System.Collections.Generic;
@@ -180,4 +179,3 @@ namespace ClickThroughFix
         private static IEnumerator NoOp() { yield break; }
     }
 }
-#endif

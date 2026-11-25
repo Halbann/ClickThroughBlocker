@@ -1,50 +1,40 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using KSP.UI.Screens;
-
 
 namespace ClickThroughFix
 {
 
     public static class ClickThruBlocker
     {
-#if !DUMMY2
         internal static Dictionary<int, CTBWin> winList = new Dictionary<int, CTBWin>();
-#endif
 
 
         // Most of this is from JanitorsCloset, ImportExportSelect.cs
 
         public class CTBWin
         {
-#if !DUMMY2
-            //public Rect rect;
             internal int id;
 
             internal bool weLockedEditorInputs = false;
             internal bool weLockedFlightInputs = false;
-            internal string windowName;
             internal string lockName;
             internal long lastLockCycle;
             internal double lastUpdated = 0;
-            // Rect activeWindow;
 
 
             public CTBWin(int id, Rect screenRect, string winName, string lockName)
             {
-#if !DUMMY
                 this.id = id;
-                this.windowName = winName;
                 this.lockName = lockName;
-                lastUpdated = CBTGlobalMonitor.globalTimeTics; // Planetarium.GetUniversalTime();
-#endif
+                lastUpdated = CBTGlobalMonitor.globalTimeTics;
             }
 
             public void SetLockString(string s)
             {
                 this.lockName = s;
             }
-#if !DUMMY
+
             static Vector2 mousePos = new Vector2();
             public static bool MouseIsOverWindow(Rect rect)
             {
@@ -52,7 +42,6 @@ namespace ClickThroughFix
                 mousePos.y = Screen.height - Input.mousePosition.y;
                 return rect.Contains(mousePos);
             }
-#endif
 
 
             internal static int activeBlockerCnt = 0;
@@ -61,14 +50,9 @@ namespace ClickThroughFix
             //Lifted this more or less directly from the Kerbal Engineer source. Thanks cybutek!
             internal void PreventEditorClickthrough(Rect r)
             {
-#if DUMMY
-                return;
-#else
                 if (lockName == null || EditorLogic.fetch == null)
                     return;
-                //Log.Info("ClickThruBlocker: PreventEditorClickthrough");
                 bool mouseOverWindow = MouseIsOverWindow(r);
-                //Log.Info("PreventEditorClickthrough, mouseOverWindow: " + mouseOverWindow);
                 if (Settings.focusFollowsclick)
                 {
                     bool mouseClicked = Input.GetMouseButton(0) || Input.GetMouseButton(1);
@@ -78,21 +62,18 @@ namespace ClickThroughFix
                         {
                             if (!weLockedEditorInputs)
                             {
-                                //Log.Info("PreventEditorClickthrough, locking on window: " + windowName);
-                                //EditorLogic.fetch.Lock(true, true, true, lockName);
-                                FocusLock.SetLock(lockName, win, 2);
+                                FocusLock.SetLock(lockName, win);
                                 weLockedEditorInputs = true;
                                 activeBlockerCnt++;
                                 selectedParts = EditorActionGroups.Instance.GetSelectedParts();
                             }
-                            //lastLockCycle = OnGUILoopCount.GetOnGUICnt();
                             return;
                         }
                         else
                         {
                             if (weLockedEditorInputs)
                             {
-                                FocusLock.FreeLock(lockName, 3);
+                                FocusLock.FreeLock(lockName);
                                 weLockedEditorInputs = false;
                                 activeBlockerCnt--;
                             }
@@ -106,9 +87,7 @@ namespace ClickThroughFix
                     {
                         if (!weLockedEditorInputs)
                         {
-                            //Log.Info("PreventEditorClickthrough, locking on window: " + windowName);
-                            //EditorLogic.fetch.Lock(true, true, true, lockName);
-                            FocusLock.SetLock(lockName, win, 4);
+                            FocusLock.SetLock(lockName, win);
                             weLockedEditorInputs = true;
                             activeBlockerCnt++;
                             selectedParts = EditorActionGroups.Instance.GetSelectedParts();
@@ -118,21 +97,16 @@ namespace ClickThroughFix
                     }
 
                     if (!weLockedEditorInputs) return;
-                    //Log.Info("PreventEditorClickthrough, unlocking on window: " + windowName);
-                    //EditorLogic.fetch.Unlock(lockName);
-                    FocusLock.FreeLock(lockName, 5);
+                    FocusLock.FreeLock(lockName);
 
                     weLockedEditorInputs = false;
                     activeBlockerCnt--;
                 }
-#endif
             }
 
             // Following lifted from MechJeb
             internal void PreventInFlightClickthrough(Rect r)
             {
-#if !DUMMY
-                //Log.Info("ClickThruBlocker: PreventInFlightClickthrough");
                 bool mouseOverWindow = MouseIsOverWindow(r);
                 //
                 // This section for the Click to Focus option
@@ -144,22 +118,17 @@ namespace ClickThroughFix
                     {
                         if (mouseOverWindow)
                         {
-                            //Log.Info("PreventInFlightClickthrough, mouse clicked and over window, weLockedFlightInputs:" + weLockedFlightInputs + ", lockName: " + lockName);
                             if (!weLockedFlightInputs && !Input.GetMouseButton(1) && lockName != null)
                             {
-                                //InputLockManager.SetControlLock(ControlTypes.ALLBUTCAMERAS, lockName);
-                                FocusLock.SetLock(lockName, win, 6);
+                                FocusLock.SetLock(lockName, win);
                                 weLockedFlightInputs = true;
                             }
                         }
                         else
                         {
-                            //Log.Info("PreventInFlightClickthrough, mouse clicked and NOT over window, weLockedFlightInputs:" + weLockedFlightInputs + ", lockName: " + lockName);
-
                             if (weLockedFlightInputs && lockName != null)
                             {
-                                // InputLockManager.RemoveControlLock(lockName);
-                                FocusLock.FreeLock(lockName, 7);
+                                FocusLock.FreeLock(lockName);
                                 weLockedFlightInputs = false;
                             }
                         }
@@ -174,10 +143,7 @@ namespace ClickThroughFix
                     {
                         if (!weLockedFlightInputs && !Input.GetMouseButton(1) && lockName != null)
                         {
-                            //Log.Info("PreventInFlightClickthrough, locking on window: " + windowName); ;
-
-                            //InputLockManager.SetControlLock(ControlTypes.ALLBUTCAMERAS, lockName);
-                            FocusLock.SetLock(lockName, win, 8);
+                            FocusLock.SetLock(lockName, win);
                             weLockedFlightInputs = true;
 
                         }
@@ -186,19 +152,14 @@ namespace ClickThroughFix
                     }
                     if (weLockedFlightInputs && !mouseOverWindow && lockName != null)
                     {
-                        //Log.Info("PreventInFlightClickthrough, unlocking on window: " + windowName);
-                        //InputLockManager.RemoveControlLock(lockName);
-                        FocusLock.FreeLock(lockName, 9);
+                        FocusLock.FreeLock(lockName);
                         weLockedFlightInputs = false;
                     }
                 }
-#endif
             }
 
             internal void OnDestroy()
             {
-#if !DUMMY
-                // Log.Info("OnDestroy, windowName: " + windowName + ", lockName: " + lockName + ", weLockedEditorInputs: " + weLockedEditorInputs.ToString() + ",  weLockedFlightInputs: " + weLockedFlightInputs.ToString());
                 winList.Remove(id);
                 if (lockName != null)
                 {
@@ -209,24 +170,19 @@ namespace ClickThroughFix
                 }
                 if (EditorLogic.fetch != null && weLockedEditorInputs)
                 {
-                    //EditorLogic.fetch.Unlock(lockName);
                     weLockedEditorInputs = false;
                     activeBlockerCnt--;
                 }
                 if (weLockedFlightInputs)
                 {
-                    //InputLockManager.RemoveControlLock(lockName);
                     weLockedFlightInputs = false;
                 }
-#endif
             }
         }
-#endif
         // This is outside the UpdateList method for runtime optimization
         static CTBWin win = null;
         private static Rect UpdateList(int id, Rect rect, string text)
         {
-#if !DUMMY
             win = null;
             if (!winList.TryGetValue(id, out win))
             {
@@ -237,14 +193,13 @@ namespace ClickThroughFix
             if (HighLogic.LoadedSceneIsEditor)
             {
                 win.PreventEditorClickthrough(rect);
-                win.lastUpdated = CBTGlobalMonitor.globalTimeTics; // Planetarium.GetUniversalTime();
+                win.lastUpdated = CBTGlobalMonitor.globalTimeTics;
             }
             else
                 win.lastUpdated = CBTGlobalMonitor.globalTimeTics;
             if (HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneHasPlanetarium)
                 win.PreventInFlightClickthrough(rect);
 
-#endif
             return rect;
         }
 
@@ -255,11 +210,7 @@ namespace ClickThroughFix
         // CTB (MechJeb, etc.). Used by the click-blocking Harmony patches.
         public static bool MouseOverAnyWindow()
         {
-#if DUMMY
-            return false;
-#else
             return IMGUIWindowTracker.MouseOverAnyWindow();
-#endif
         }
 
         // This is outside all the GuiLayoutWindow methods for runtime optimization
@@ -372,176 +323,5 @@ namespace ClickThroughFix
             r = GUI.ModalWindow(id, clientRect, func, content, style);
             return UpdateList(id, r, id.ToString());
         }
-
-
-
-#if false
-
-        static bool fieldHasFocus()
-        {
-            GameObject obj;
-            bool inputFieldIsFocused;
-            // First check for a text field ???
-            // Ignore keystrokes when a text field has focus (e.g. part search, craft title box)
-            obj = EventSystem.current.currentSelectedGameObject;
-            inputFieldIsFocused = (obj != null && obj.GetComponent<InputField>() != null && obj.GetComponent<InputField>().isFocused);
-            //if (inputFieldIsFocused)
-                //return false;
-
-            //inputFieldIsFocused = (inputObj != null && inputObj.GetComponent<InputField>() != null && inputObj.GetComponent<InputField>().isFocused);
-
-            return inputFieldIsFocused;
-        }
-
-        // GUI.TextArea
-        public static string GUITextArea(Rect position, string text)
-        {
-            string t = text;
-            text = GUI.TextArea(position, text);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUITextArea(Rect position, string text, int maxLength)
-        {
-            string t = text;
-            text = GUI.TextArea(position, text, maxLength);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUITextArea(Rect position, string text, GUIStyle style)
-        {
-            string t = text;
-            text = GUI.TextArea(position, text, style);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUITextArea(Rect position, string text, int maxLength, GUIStyle style)
-        {
-            string t = text;
-            text = GUI.TextArea(position, text, maxLength, style);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        // GUI.TextField
-        public static string GUITextField(Rect position, string text, GUIStyle style)
-        {
-            string t = text;
-            text = GUI.TextField(position, text, style);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUITextField(Rect position, string text, int maxLength)
-        {
-            string t = text;
-            text = GUI.TextField(position, text, maxLength);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUITextField(Rect position, string text)
-        {
-            string t = text;
-            text = GUI.TextField(position, text);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUITextField(Rect position, string text, int maxLength, GUIStyle style)
-        {
-            string t = text;
-            text = GUI.TextField(position, text, maxLength, style);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        // GUILayout.TextArea
-
-        public static string GUILayoutTextArea(string text, int maxLength, GUIStyle style, params GUILayoutOption[] options)
-        {
-            string t = text;
-            text = GUILayout.TextArea(text, maxLength, style, options);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUILayoutTextArea(string text, GUIStyle style, params GUILayoutOption[] options)
-        {
-            string t = text;
-            text = GUILayout.TextArea(text, style, options);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUILayoutTextArea(string text, int maxLength, params GUILayoutOption[] options)
-        {
-            string t = text;
-            text = GUILayout.TextArea(text, maxLength, options);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUILayoutTextArea(string text, params GUILayoutOption[] options)
-        {
-            string t = text;
-            text = GUILayout.TextArea(text, options);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        // GUILayout.TextField
-
-        public static string GUILayoutTextField(string text, int maxLength, GUIStyle style, params GUILayoutOption[] options)
-        {
-            string t = text;
-            text = GUILayout.TextField(text, maxLength, style, options);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUILayoutTextField(string text, GUIStyle style, params GUILayoutOption[] options)
-        {
-            string t = text;
-            text = GUILayout.TextField(text, style, options);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUILayoutTextField(string text, int maxLength, params GUILayoutOption[] options)
-        {
-            string t = text;
-            text = GUILayout.TextField(text, maxLength, options);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-
-        public static string GUILayoutTextField(string text, params GUILayoutOption[] options)
-        {
-            string t = text;
-            text = GUILayout.TextField(text, options);
-            if (!fieldHasFocus())
-                return t;
-            return text;
-        }
-#endif
     }
 }

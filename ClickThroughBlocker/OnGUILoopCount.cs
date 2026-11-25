@@ -2,7 +2,6 @@
 
 namespace ClickThroughFix
 {
-#if !DUMMY
     [KSPAddon(KSPAddon.Startup.Flight, true)]
     internal class OnGUILoopCount : MonoBehaviour
     {
@@ -31,7 +30,6 @@ namespace ClickThroughFix
             {
                 if (win.lastLockCycle < lastonGuiCnt)
                 {
-                    //Log.Info("lastonGuiCnt: " + lastonGuiCnt + "lastLockCycle: " + win.lastLockCycle);
                     {
                         if (EditorLogic.fetch != null && win.weLockedEditorInputs)
                         {
@@ -50,6 +48,5 @@ namespace ClickThroughFix
 
         }
     }
-#endif
 
 }
