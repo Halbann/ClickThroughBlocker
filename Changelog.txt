@@ -5,6 +5,7 @@ ChangeLog
 	Removed the toolbar buttons and the one-time popup
 	Universal click-through block is now on by default, but can still be disabled in Global.cfg
 	Removed the cleanup delay setting, which had no effect on KSP 1.11 or later
+	Removed the install location check
 
 2.1.10.23 
 	Thanks to github user @chambm for this amazing patch:
