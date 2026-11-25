@@ -37,7 +37,7 @@ namespace ClickThroughFix
             }
             catch (System.Exception e)
             {
-                Log.Error("CTB Harmony patching failed: " + e);
+                Debug.LogError("[ClickThroughBlocker]: Harmony patching failed: " + e);
             }
         }
 
