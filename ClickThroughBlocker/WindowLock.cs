@@ -67,6 +67,7 @@ class WindowLockDriver : MonoBehaviour
 
             // After OnGUI has drawn every window.
             WindowLock.EndFrame();
+            WindowFocus.EndFrame();
             IMGUIWindowTracker.EndFrame();
             TextFieldTracker.EndFrame();
         }

@@ -20,9 +20,9 @@ class PatchDrawMiniSettings
         List<DialogGUIBase> modifiedList = __result.ToList();
         List<DialogGUIBase> additions = new List<DialogGUIBase>(1);
 
-        // Focus Follows Click Toggle.
-        var toggleLabel = new DialogGUILabel("Focus Follows Click:", 150f);
-        var toggle = new DialogGUIToggle(() => Settings.focusFollowsclick, "", b => Settings.focusFollowsclick = b, 150f);
+        // Focus Follows Mouse Toggle.
+        var toggleLabel = new DialogGUILabel("Focus Follows Mouse:", 150f);
+        var toggle = new DialogGUIToggle(() => Settings.focusFollowsMouse, "", b => Settings.focusFollowsMouse = b, 150f);
 
         additions.Add(new DialogGUIHorizontalLayout(0f, 18f, 0f, new RectOffset(), TextAnchor.MiddleLeft, toggleLabel, toggle, new DialogGUIFlexibleSpace()));
 

@@ -46,10 +46,10 @@ internal class CTBHarmonyLoader : MonoBehaviour
 // Update before this frame's OnGUI) sees the previous frame's full set.
 internal static class IMGUIWindowTracker
 {
-    private static List<Rect> drawnWindows = [];
-    private static List<Rect> lastWindows = [];
+    private static List<(int id, Rect rect)> drawnWindows = [];
+    private static List<(int id, Rect rect)> lastWindows = [];
 
-    public static void Record(Rect rect) => drawnWindows.Add(ToScreen(rect));
+    public static void Record(int id, Rect rect) => drawnWindows.Add((id, ToScreen(rect)));
 
     // Transform the returned window rect through the current GUI.matrix so we store
     // actual screen-pixel bounds. KSP applies a UI_SCALE matrix that some mods (KAC)
@@ -80,10 +80,18 @@ internal static class IMGUIWindowTracker
 
     internal static bool MouseOverDrawnWindow() => MouseOverAny(drawnWindows);
 
-    private static bool MouseOverAny(List<Rect> windows)
+    private static bool MouseOverAny(List<(int id, Rect rect)> windows)
     {
         for (int i = 0; i < windows.Count; i++)
-            if (MouseOver(windows[i])) return true;
+            if (MouseOver(windows[i].rect)) return true;
+
+        return false;
+    }
+
+    internal static bool MouseOverDrawnWindow(int id)
+    {
+        foreach ((int drawnId, Rect rect) in drawnWindows)
+            if (drawnId == id && MouseOver(rect)) return true;
 
         return false;
     }
@@ -111,7 +119,11 @@ internal class CTB_TrackIMGUIWindows
     }
 
     [HarmonyPostfix]
-    internal static void Postfix(Rect __result) => IMGUIWindowTracker.Record(__result);
+    internal static void Postfix(int id, Rect __result)
+    {
+        IMGUIWindowTracker.Record(id, __result);
+        WindowFocus.RaiseIfEntered(id);
+    }
 }
 
 // Suppress a uGUI raycaster's hits when the cursor is over a tracked IMGUI mod
