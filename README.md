@@ -6,11 +6,11 @@ This is a fork of the original [Click Through Blocker](https://github.com/linuxg
 
 Differences from the original:
 
-- By default, blocking applies to all IMGUI windows, including those from mods that don't depend on Click-through Blocker.
+- Blocking applies to all IMGUI windows, including those from mods that don't depend on Click-through Blocker.
 - There is just one setting, Focus Follows Mouse, which is in the pause menu rather than per-save.
 - There are no toolbar buttons or popups. Toolbar Controller is no longer a dependency.
 - Scrolling a list does not move the camera in or out.
-- Simpler, more reliable input locking.
+- Keyboard input is only blocked when editing a text field.
 - Parts behind a window aren't highlighted.
 
 Requires [Harmony](https://github.com/KSPModdingLibs/HarmonyKSP).
