@@ -8,30 +8,27 @@ public static class Settings
     public static bool focusFollowsclick = false;
     public static bool universalClickBlocking = true;
 
-    private static string GlobalDefaultFile =>
-        Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "/../Global.cfg";
+    private static string ModFolder => Path.GetDirectoryName(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
+    private static string PluginData => Path.Combine(ModFolder, "PluginData");
+    private static string SettingsFile => Path.Combine(PluginData, "settings.cfg");
 
     public static void Load()
     {
-        if (!File.Exists(GlobalDefaultFile))
+        if (!File.Exists(SettingsFile))
             return;
 
-        ConfigNode globalSettings = ConfigNode.Load(GlobalDefaultFile);
-
-        bool focusFollowsclick = false;
-        if (globalSettings.TryGetValue("focusFollowsClick", ref focusFollowsclick))
-            Settings.focusFollowsclick = focusFollowsclick;
-
-        bool universalClickBlocking = false;
-        if (globalSettings.TryGetValue("universalClickBlocking", ref universalClickBlocking))
-            Settings.universalClickBlocking = universalClickBlocking;
+        ConfigNode node = ConfigNode.Load(SettingsFile);
+        node?.TryGetValue("focusFollowsClick", ref focusFollowsclick);
+        node?.TryGetValue("universalClickBlocking", ref universalClickBlocking);
     }
 
     public static void Save()
     {
-        ConfigNode globalSettings = new ConfigNode();
-        globalSettings.AddValue("focusFollowsClick", focusFollowsclick);
-        globalSettings.AddValue("universalClickBlocking", universalClickBlocking);
-        globalSettings.Save(GlobalDefaultFile);
+        ConfigNode node = new();
+        node.AddValue("focusFollowsClick", focusFollowsclick);
+        node.AddValue("universalClickBlocking", universalClickBlocking);
+
+        Directory.CreateDirectory(PluginData);
+        node.Save(SettingsFile);
     }
 }
