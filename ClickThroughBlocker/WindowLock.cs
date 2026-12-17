@@ -41,6 +41,9 @@ internal static class WindowLock
         if (mouseBlocked && (HighLogic.LoadedSceneIsEditor || HighLogic.LoadedSceneHasPlanetarium))
             wanted |= mouseControls;
 
+        if (TextFieldTracker.Typing)
+            wanted |= ControlTypes.KEYBOARDINPUT;
+
         return wanted;
     }
 }
@@ -65,6 +68,7 @@ class WindowLockDriver : MonoBehaviour
             // After OnGUI has drawn every window.
             WindowLock.EndFrame();
             IMGUIWindowTracker.EndFrame();
+            TextFieldTracker.EndFrame();
         }
     }
 }
