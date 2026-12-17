@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using KSP.UI.Screens;
 
 namespace ClickThroughFix;
 
+[Obsolete("Input is blocked by IMGUI windows automatically. Use GUI.Window, GUILayout.Window or GUI.ModalWindow instead.")]
 public static class ClickThruBlocker
 {
     internal static Dictionary<int, CTBWin> winList = new Dictionary<int, CTBWin>();
@@ -203,10 +205,6 @@ public static class ClickThruBlocker
     }
 
     // Returns true when the cursor is over any IMGUI window drawn this frame.
-    // The set of rects is populated from Harmony postfixes on every
-    // GUILayout.Window / GUI.Window overload (see HarmonyPatches.cs), so this
-    // covers both CTB-wrapped windows and plain mod windows that haven't adopted
-    // CTB (MechJeb, etc.). Used by the click-blocking Harmony patches.
     public static bool MouseOverAnyWindow()
     {
         return IMGUIWindowTracker.MouseOverAnyWindow();

@@ -47,7 +47,7 @@ internal class CTBHarmonyLoader : MonoBehaviour
     // so a click meant for the mod window doesn't also grab a part in the editor.
     internal void Update()
     {
-        bool over = Settings.universalClickBlocking && IMGUIWindowTracker.MouseOverAnyWindow();
+        bool over = IMGUIWindowTracker.MouseOverAnyWindow();
         bool wantEditor = over && HighLogic.LoadedSceneIsEditor && EditorLogic.fetch != null;
         bool wantFlight = over && (HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneHasPlanetarium);
 
@@ -86,7 +86,6 @@ internal static class IMGUIWindowTracker
     // for both kinds of mods.
     public static void RecordScreenSpace(Rect r)
     {
-        if (!Settings.universalClickBlocking) return;
         var m = GUI.matrix;
         Vector3 tl = m.MultiplyPoint3x4(new Vector3(r.xMin, r.yMin, 0f));
         Vector3 br = m.MultiplyPoint3x4(new Vector3(r.xMax, r.yMax, 0f));
@@ -100,7 +99,6 @@ internal static class IMGUIWindowTracker
 
     public static bool MouseOverAnyWindow()
     {
-        if (!Settings.universalClickBlocking) return false;
         EnsureFrame();
         Vector2 mp = Input.mousePosition;
         mp.y = Screen.height - mp.y;
@@ -123,7 +121,7 @@ internal static class IMGUIWindowTracker
     }
 }
 
-// Hook every GUI.Window / GUILayout.Window overload so we catch every IMGUI
+// Hook every GUI.Window / GUI.ModalWindow / GUILayout.Window overload so we catch every IMGUI
 // window regardless of which entry point the mod used. Double-records for
 // GUILayout-routed windows (which internally call GUI.Window) are harmless —
 // MouseOverAnyWindow only checks Contains.
@@ -135,7 +133,7 @@ internal class CTB_TrackIMGUIWindows
     {
         foreach (var t in new[] { typeof(GUI), typeof(GUILayout) })
             foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.Static))
-                if (m.Name == "Window") yield return m;
+                if (m.Name is "Window" or "ModalWindow") yield return m;
     }
 
     [HarmonyPostfix]
@@ -154,12 +152,12 @@ internal class CTB_GraphicRaycaster_Raycast
     [HarmonyPatch(new[] { typeof(PointerEventData), typeof(List<RaycastResult>) })]
     internal static bool Prefix()
     {
-        return !ClickThruBlocker.MouseOverAnyWindow();
+        return !IMGUIWindowTracker.MouseOverAnyWindow();
     }
 }
 
 // Right-click on a part runs UIPartActionController.MouseClickCoroutine which opens
-// or closes the PAW. Bail when the cursor is over a registered CTB window so a
+// or closes the PAW. Bail when the cursor is over an IMGUI window so a
 // right-click meant for the mod window doesn't also pop up the PAW behind it.
 [HarmonyPatch(typeof(UIPartActionController))]
 internal class CTB_UIPartActionController_MouseClickCoroutine
@@ -168,7 +166,7 @@ internal class CTB_UIPartActionController_MouseClickCoroutine
     [HarmonyPatch("MouseClickCoroutine")]
     internal static bool Prefix(ref IEnumerator __result)
     {
-        if (ClickThruBlocker.MouseOverAnyWindow())
+        if (IMGUIWindowTracker.MouseOverAnyWindow())
         {
             __result = NoOp();
             return false;
