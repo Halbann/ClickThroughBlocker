@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// CTB's existing InputLockManager / EditorLogic-based locks block IMGUI-on-IMGUI and
+// CTB's existing InputLockManager-based locks block IMGUI-on-IMGUI and
 // IMGUI-on-KSP-input click-through, but they don't reliably block clicks from reaching
 // Unity's uGUI EventSystem or the stock Part Action Window. These Harmony patches
 // fill that gap by tracking every IMGUI window drawn this frame and short-circuiting
@@ -19,10 +19,7 @@ namespace ClickThroughFix;
 internal class CTBHarmonyLoader : MonoBehaviour
 {
     private const string HarmonyId = "ClickThroughFix.CTB";
-    private const string UniversalLockId = "CTB_universal_IMGUI";
     private static bool _patched;
-    private bool _flightLocked;
-    private bool _editorLocked;
 
     internal void Awake()
     {
@@ -39,44 +36,20 @@ internal class CTBHarmonyLoader : MonoBehaviour
             Debug.LogError("[ClickThroughBlocker]: Harmony patching failed: " + e);
         }
     }
-
-    // KSP's editor part-pick (single + double click to move) and various flight
-    // controls poll Input.GetMouseButton directly and honor InputLockManager /
-    // EditorLogic locks. uGUI raycaster suppression doesn't reach those paths.
-    // Set a universal lock whenever the cursor is over any tracked IMGUI window
-    // so a click meant for the mod window doesn't also grab a part in the editor.
-    internal void Update()
-    {
-        bool over = IMGUIWindowTracker.MouseOverAnyWindow();
-        bool wantEditor = over && HighLogic.LoadedSceneIsEditor && EditorLogic.fetch != null;
-        bool wantFlight = over && (HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneHasPlanetarium);
-
-        if (wantEditor != _editorLocked)
-        {
-            if (wantEditor) EditorLogic.fetch.Lock(true, true, true, UniversalLockId);
-            else if (EditorLogic.fetch != null) EditorLogic.fetch.Unlock(UniversalLockId);
-            _editorLocked = wantEditor;
-        }
-        if (wantFlight != _flightLocked)
-        {
-            if (wantFlight) InputLockManager.SetControlLock(ControlTypes.ALLBUTCAMERAS, UniversalLockId);
-            else InputLockManager.RemoveControlLock(UniversalLockId);
-            _flightLocked = wantFlight;
-        }
-    }
 }
 
 // Records the screen-space rect of every IMGUI window drawn this frame.
 // Accumulates within a Unity frame across all OnGUI iterations (Layout, Repaint,
 // MouseDown, …) — Unity dispatches MouseDown only to the focused window's body,
 // so per-iter clearing would lose the rest of the visible windows. Swap to
-// _lastRects at each new Unity frame so EventSystem.RaycastAll (running in
+// lastWindows at each new Unity frame so EventSystem.RaycastAll (running in
 // Update before this frame's OnGUI) sees the previous frame's full set.
 internal static class IMGUIWindowTracker
 {
-    private static List<Rect> _curRects = new List<Rect>();
-    private static List<Rect> _lastRects = new List<Rect>();
-    private static int _frame = -1;
+    private static List<Rect> drawnWindows = [];
+    private static List<Rect> lastWindows = [];
+
+    public static void Record(Rect rect) => drawnWindows.Add(ToScreen(rect));
 
     // Transform the returned window rect through the current GUI.matrix so we store
     // actual screen-pixel bounds. KSP applies a UI_SCALE matrix that some mods (KAC)
@@ -84,40 +57,41 @@ internal static class IMGUIWindowTracker
     // directly. By transforming through the matrix in effect at return time, the
     // stored rect is always in screen-space and Contains(Input.mousePosition) works
     // for both kinds of mods.
-    public static void RecordScreenSpace(Rect r)
+    private static Rect ToScreen(Rect r)
     {
         var m = GUI.matrix;
         Vector3 tl = m.MultiplyPoint3x4(new Vector3(r.xMin, r.yMin, 0f));
         Vector3 br = m.MultiplyPoint3x4(new Vector3(r.xMax, r.yMax, 0f));
-        EnsureFrame();
-        _curRects.Add(Rect.MinMaxRect(
+        return Rect.MinMaxRect(
             Mathf.Min(tl.x, br.x),
             Mathf.Min(tl.y, br.y),
             Mathf.Max(tl.x, br.x),
-            Mathf.Max(tl.y, br.y)));
+            Mathf.Max(tl.y, br.y));
     }
 
-    public static bool MouseOverAnyWindow()
+    private static bool MouseOver(Rect screenRect)
     {
-        EnsureFrame();
         Vector2 mp = Input.mousePosition;
         mp.y = Screen.height - mp.y;
-        for (int i = 0; i < _curRects.Count; i++)
-            if (_curRects[i].Contains(mp)) return true;
-        for (int i = 0; i < _lastRects.Count; i++)
-            if (_lastRects[i].Contains(mp)) return true;
+        return screenRect.Contains(mp);
+    }
+
+    public static bool MouseOverAnyWindow() => MouseOverAny(lastWindows);
+
+    internal static bool MouseOverDrawnWindow() => MouseOverAny(drawnWindows);
+
+    private static bool MouseOverAny(List<Rect> windows)
+    {
+        for (int i = 0; i < windows.Count; i++)
+            if (MouseOver(windows[i])) return true;
+
         return false;
     }
 
-    private static void EnsureFrame()
+    internal static void EndFrame()
     {
-        int frame = Time.frameCount;
-        if (frame == _frame) return;
-        var tmp = _lastRects;
-        _lastRects = _curRects;
-        _curRects = tmp;
-        _curRects.Clear();
-        _frame = frame;
+        (lastWindows, drawnWindows) = (drawnWindows, lastWindows);
+        drawnWindows.Clear();
     }
 }
 
@@ -137,7 +111,7 @@ internal class CTB_TrackIMGUIWindows
     }
 
     [HarmonyPostfix]
-    internal static void Postfix(Rect __result) => IMGUIWindowTracker.RecordScreenSpace(__result);
+    internal static void Postfix(Rect __result) => IMGUIWindowTracker.Record(__result);
 }
 
 // Suppress a uGUI raycaster's hits when the cursor is over a tracked IMGUI mod
