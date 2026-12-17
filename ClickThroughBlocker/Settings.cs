@@ -1,39 +1,37 @@
 ﻿using System.IO;
 using System.Reflection;
 
-namespace ClickThroughFix
+namespace ClickThroughFix;
+
+public static class Settings
 {
-    public static class Settings
+    public static bool focusFollowsclick = false;
+    public static bool universalClickBlocking = true;
+
+    private static string GlobalDefaultFile =>
+        Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "/../Global.cfg";
+
+    public static void Load()
     {
-        public static bool focusFollowsclick = false;
-        public static bool universalClickBlocking = true;
+        if (!File.Exists(GlobalDefaultFile))
+            return;
 
-        private static string GlobalDefaultFile =>
-            Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "/../Global.cfg";
+        ConfigNode globalSettings = ConfigNode.Load(GlobalDefaultFile);
 
-        public static void Load()
-        {
-            if (!File.Exists(GlobalDefaultFile))
-                return;
+        bool focusFollowsclick = false;
+        if (globalSettings.TryGetValue("focusFollowsClick", ref focusFollowsclick))
+            Settings.focusFollowsclick = focusFollowsclick;
 
-            ConfigNode globalSettings = ConfigNode.Load(GlobalDefaultFile);
+        bool universalClickBlocking = false;
+        if (globalSettings.TryGetValue("universalClickBlocking", ref universalClickBlocking))
+            Settings.universalClickBlocking = universalClickBlocking;
+    }
 
-            bool focusFollowsclick = false;
-            if (globalSettings.TryGetValue("focusFollowsClick", ref focusFollowsclick))
-                Settings.focusFollowsclick = focusFollowsclick;
-
-            bool universalClickBlocking = false;
-            if (globalSettings.TryGetValue("universalClickBlocking", ref universalClickBlocking))
-                Settings.universalClickBlocking = universalClickBlocking;
-        }
-
-        public static void Save()
-        {
-            ConfigNode globalSettings = new ConfigNode();
-            globalSettings.AddValue("focusFollowsClick", focusFollowsclick);
-            globalSettings.AddValue("universalClickBlocking", universalClickBlocking);
-            globalSettings.Save(GlobalDefaultFile);
-        }
+    public static void Save()
+    {
+        ConfigNode globalSettings = new ConfigNode();
+        globalSettings.AddValue("focusFollowsClick", focusFollowsclick);
+        globalSettings.AddValue("universalClickBlocking", universalClickBlocking);
+        globalSettings.Save(GlobalDefaultFile);
     }
 }
-

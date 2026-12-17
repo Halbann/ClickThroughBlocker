@@ -2,86 +2,60 @@ using System.Collections.Generic;
 using UnityEngine;
 using KSP.UI.Screens;
 
-namespace ClickThroughFix
+namespace ClickThroughFix;
+
+public static class ClickThruBlocker
 {
+    internal static Dictionary<int, CTBWin> winList = new Dictionary<int, CTBWin>();
 
-    public static class ClickThruBlocker
+
+    // Most of this is from JanitorsCloset, ImportExportSelect.cs
+
+    public class CTBWin
     {
-        internal static Dictionary<int, CTBWin> winList = new Dictionary<int, CTBWin>();
+        internal int id;
+
+        internal bool weLockedEditorInputs = false;
+        internal bool weLockedFlightInputs = false;
+        internal string lockName;
+        internal long lastLockCycle;
+        internal double lastUpdated = 0;
 
 
-        // Most of this is from JanitorsCloset, ImportExportSelect.cs
-
-        public class CTBWin
+        public CTBWin(int id, Rect screenRect, string winName, string lockName)
         {
-            internal int id;
+            this.id = id;
+            this.lockName = lockName;
+            lastUpdated = CBTGlobalMonitor.globalTimeTics;
+        }
 
-            internal bool weLockedEditorInputs = false;
-            internal bool weLockedFlightInputs = false;
-            internal string lockName;
-            internal long lastLockCycle;
-            internal double lastUpdated = 0;
+        public void SetLockString(string s)
+        {
+            this.lockName = s;
+        }
+
+        static Vector2 mousePos = new Vector2();
+        public static bool MouseIsOverWindow(Rect rect)
+        {
+            mousePos.x = Input.mousePosition.x;
+            mousePos.y = Screen.height - Input.mousePosition.y;
+            return rect.Contains(mousePos);
+        }
 
 
-            public CTBWin(int id, Rect screenRect, string winName, string lockName)
+        internal static int activeBlockerCnt = 0;
+        internal static List<Part> selectedParts = null;
+
+        //Lifted this more or less directly from the Kerbal Engineer source. Thanks cybutek!
+        internal void PreventEditorClickthrough(Rect r)
+        {
+            if (lockName == null || EditorLogic.fetch == null)
+                return;
+            bool mouseOverWindow = MouseIsOverWindow(r);
+            if (Settings.focusFollowsclick)
             {
-                this.id = id;
-                this.lockName = lockName;
-                lastUpdated = CBTGlobalMonitor.globalTimeTics;
-            }
-
-            public void SetLockString(string s)
-            {
-                this.lockName = s;
-            }
-
-            static Vector2 mousePos = new Vector2();
-            public static bool MouseIsOverWindow(Rect rect)
-            {
-                mousePos.x = Input.mousePosition.x;
-                mousePos.y = Screen.height - Input.mousePosition.y;
-                return rect.Contains(mousePos);
-            }
-
-
-            internal static int activeBlockerCnt = 0;
-            internal static List<Part> selectedParts = null;
-
-            //Lifted this more or less directly from the Kerbal Engineer source. Thanks cybutek!
-            internal void PreventEditorClickthrough(Rect r)
-            {
-                if (lockName == null || EditorLogic.fetch == null)
-                    return;
-                bool mouseOverWindow = MouseIsOverWindow(r);
-                if (Settings.focusFollowsclick)
-                {
-                    bool mouseClicked = Input.GetMouseButton(0) || Input.GetMouseButton(1);
-                    if (mouseClicked)
-                    {
-                        if (mouseOverWindow)
-                        {
-                            if (!weLockedEditorInputs)
-                            {
-                                FocusLock.SetLock(lockName, win);
-                                weLockedEditorInputs = true;
-                                activeBlockerCnt++;
-                                selectedParts = EditorActionGroups.Instance.GetSelectedParts();
-                            }
-                            return;
-                        }
-                        else
-                        {
-                            if (weLockedEditorInputs)
-                            {
-                                FocusLock.FreeLock(lockName);
-                                weLockedEditorInputs = false;
-                                activeBlockerCnt--;
-                            }
-                        }
-
-                    }
-                }
-                else
+                bool mouseClicked = Input.GetMouseButton(0) || Input.GetMouseButton(1);
+                if (mouseClicked)
                 {
                     if (mouseOverWindow)
                     {
@@ -92,236 +66,260 @@ namespace ClickThroughFix
                             activeBlockerCnt++;
                             selectedParts = EditorActionGroups.Instance.GetSelectedParts();
                         }
-                        lastLockCycle = OnGUILoopCount.GetOnGUICnt();
                         return;
                     }
-
-                    if (!weLockedEditorInputs) return;
-                    FocusLock.FreeLock(lockName);
-
-                    weLockedEditorInputs = false;
-                    activeBlockerCnt--;
-                }
-            }
-
-            // Following lifted from MechJeb
-            internal void PreventInFlightClickthrough(Rect r)
-            {
-                bool mouseOverWindow = MouseIsOverWindow(r);
-                //
-                // This section for the Click to Focus option
-                //
-                if (Settings.focusFollowsclick)
-                {
-                    bool mouseClicked = Input.GetMouseButton(0) || Input.GetMouseButton(1);
-                    if (mouseClicked)
+                    else
                     {
-                        if (mouseOverWindow)
+                        if (weLockedEditorInputs)
                         {
-                            if (!weLockedFlightInputs && !Input.GetMouseButton(1) && lockName != null)
-                            {
-                                FocusLock.SetLock(lockName, win);
-                                weLockedFlightInputs = true;
-                            }
-                        }
-                        else
-                        {
-                            if (weLockedFlightInputs && lockName != null)
-                            {
-                                FocusLock.FreeLock(lockName);
-                                weLockedFlightInputs = false;
-                            }
+                            FocusLock.FreeLock(lockName);
+                            weLockedEditorInputs = false;
+                            activeBlockerCnt--;
                         }
                     }
+
                 }
-                else
+            }
+            else
+            {
+                if (mouseOverWindow)
                 {
-                    //
-                    // This section for the Focus Follows Mouse option
-                    //
+                    if (!weLockedEditorInputs)
+                    {
+                        FocusLock.SetLock(lockName, win);
+                        weLockedEditorInputs = true;
+                        activeBlockerCnt++;
+                        selectedParts = EditorActionGroups.Instance.GetSelectedParts();
+                    }
+                    lastLockCycle = OnGUILoopCount.GetOnGUICnt();
+                    return;
+                }
+
+                if (!weLockedEditorInputs) return;
+                FocusLock.FreeLock(lockName);
+
+                weLockedEditorInputs = false;
+                activeBlockerCnt--;
+            }
+        }
+
+        // Following lifted from MechJeb
+        internal void PreventInFlightClickthrough(Rect r)
+        {
+            bool mouseOverWindow = MouseIsOverWindow(r);
+            //
+            // This section for the Click to Focus option
+            //
+            if (Settings.focusFollowsclick)
+            {
+                bool mouseClicked = Input.GetMouseButton(0) || Input.GetMouseButton(1);
+                if (mouseClicked)
+                {
                     if (mouseOverWindow)
                     {
                         if (!weLockedFlightInputs && !Input.GetMouseButton(1) && lockName != null)
                         {
                             FocusLock.SetLock(lockName, win);
                             weLockedFlightInputs = true;
-
                         }
-                        if (weLockedFlightInputs)
-                            lastLockCycle = OnGUILoopCount.GetOnGUICnt();
                     }
-                    if (weLockedFlightInputs && !mouseOverWindow && lockName != null)
+                    else
                     {
-                        FocusLock.FreeLock(lockName);
-                        weLockedFlightInputs = false;
+                        if (weLockedFlightInputs && lockName != null)
+                        {
+                            FocusLock.FreeLock(lockName);
+                            weLockedFlightInputs = false;
+                        }
                     }
                 }
             }
-
-            internal void OnDestroy()
+            else
             {
-                winList.Remove(id);
-                if (lockName != null)
+                //
+                // This section for the Focus Follows Mouse option
+                //
+                if (mouseOverWindow)
                 {
-                    if (HighLogic.LoadedSceneIsEditor)
-                        EditorLogic.fetch.Unlock(lockName);
-                    else
-                        InputLockManager.RemoveControlLock(lockName);
+                    if (!weLockedFlightInputs && !Input.GetMouseButton(1) && lockName != null)
+                    {
+                        FocusLock.SetLock(lockName, win);
+                        weLockedFlightInputs = true;
+
+                    }
+                    if (weLockedFlightInputs)
+                        lastLockCycle = OnGUILoopCount.GetOnGUICnt();
                 }
-                if (EditorLogic.fetch != null && weLockedEditorInputs)
+                if (weLockedFlightInputs && !mouseOverWindow && lockName != null)
                 {
-                    weLockedEditorInputs = false;
-                    activeBlockerCnt--;
-                }
-                if (weLockedFlightInputs)
-                {
+                    FocusLock.FreeLock(lockName);
                     weLockedFlightInputs = false;
                 }
             }
         }
-        // This is outside the UpdateList method for runtime optimization
-        static CTBWin win = null;
-        private static Rect UpdateList(int id, Rect rect, string text)
+
+        internal void OnDestroy()
         {
-            win = null;
-            if (!winList.TryGetValue(id, out win))
+            winList.Remove(id);
+            if (lockName != null)
             {
-                win = new CTBWin(id, rect, text, text);
-                winList.Add(id, win);
+                if (HighLogic.LoadedSceneIsEditor)
+                    EditorLogic.fetch.Unlock(lockName);
+                else
+                    InputLockManager.RemoveControlLock(lockName);
             }
-
-            if (HighLogic.LoadedSceneIsEditor)
+            if (EditorLogic.fetch != null && weLockedEditorInputs)
             {
-                win.PreventEditorClickthrough(rect);
-                win.lastUpdated = CBTGlobalMonitor.globalTimeTics;
+                weLockedEditorInputs = false;
+                activeBlockerCnt--;
             }
-            else
-                win.lastUpdated = CBTGlobalMonitor.globalTimeTics;
-            if (HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneHasPlanetarium)
-                win.PreventInFlightClickthrough(rect);
-
-            return rect;
+            if (weLockedFlightInputs)
+            {
+                weLockedFlightInputs = false;
+            }
         }
-
-        // Returns true when the cursor is over any IMGUI window drawn this frame.
-        // The set of rects is populated from Harmony postfixes on every
-        // GUILayout.Window / GUI.Window overload (see HarmonyPatches.cs), so this
-        // covers both CTB-wrapped windows and plain mod windows that haven't adopted
-        // CTB (MechJeb, etc.). Used by the click-blocking Harmony patches.
-        public static bool MouseOverAnyWindow()
+    }
+    // This is outside the UpdateList method for runtime optimization
+    static CTBWin win = null;
+    private static Rect UpdateList(int id, Rect rect, string text)
+    {
+        win = null;
+        if (!winList.TryGetValue(id, out win))
         {
-            return IMGUIWindowTracker.MouseOverAnyWindow();
+            win = new CTBWin(id, rect, text, text);
+            winList.Add(id, win);
         }
 
-        // This is outside all the GuiLayoutWindow methods for runtime optimization
-        static Rect r;
-        public static Rect GUILayoutWindow(int id, Rect screenRect, GUI.WindowFunction func, string text, GUIStyle style, params GUILayoutOption[] options)
+        if (HighLogic.LoadedSceneIsEditor)
         {
-            r = GUILayout.Window(id, screenRect, func, text, style, options);
-
-            return UpdateList(id, r, text);
+            win.PreventEditorClickthrough(rect);
+            win.lastUpdated = CBTGlobalMonitor.globalTimeTics;
         }
+        else
+            win.lastUpdated = CBTGlobalMonitor.globalTimeTics;
+        if (HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneHasPlanetarium)
+            win.PreventInFlightClickthrough(rect);
 
-        public static Rect GUILayoutWindow(int id, Rect screenRect, GUI.WindowFunction func, string text, params GUILayoutOption[] options)
-        {
-            r = GUILayout.Window(id, screenRect, func, text, options);
+        return rect;
+    }
 
-            return UpdateList(id, r, text);
-        }
+    // Returns true when the cursor is over any IMGUI window drawn this frame.
+    // The set of rects is populated from Harmony postfixes on every
+    // GUILayout.Window / GUI.Window overload (see HarmonyPatches.cs), so this
+    // covers both CTB-wrapped windows and plain mod windows that haven't adopted
+    // CTB (MechJeb, etc.). Used by the click-blocking Harmony patches.
+    public static bool MouseOverAnyWindow()
+    {
+        return IMGUIWindowTracker.MouseOverAnyWindow();
+    }
 
-        public static Rect GUILayoutWindow(int id, Rect screenRect, GUI.WindowFunction func, GUIContent content, params GUILayoutOption[] options)
-        {
-            r = GUILayout.Window(id, screenRect, func, content, options);
+    // This is outside all the GuiLayoutWindow methods for runtime optimization
+    static Rect r;
+    public static Rect GUILayoutWindow(int id, Rect screenRect, GUI.WindowFunction func, string text, GUIStyle style, params GUILayoutOption[] options)
+    {
+        r = GUILayout.Window(id, screenRect, func, text, style, options);
 
-            return UpdateList(id, r, id.ToString());
-        }
+        return UpdateList(id, r, text);
+    }
 
-        public static Rect GUILayoutWindow(int id, Rect screenRect, GUI.WindowFunction func, Texture image, params GUILayoutOption[] options)
-        {
-            r = GUILayout.Window(id, screenRect, func, image, options);
+    public static Rect GUILayoutWindow(int id, Rect screenRect, GUI.WindowFunction func, string text, params GUILayoutOption[] options)
+    {
+        r = GUILayout.Window(id, screenRect, func, text, options);
 
-            return UpdateList(id, r, id.ToString());
-        }
+        return UpdateList(id, r, text);
+    }
 
-        public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, Texture image, GUIStyle style)
-        {
-            r = GUI.Window(id, clientRect, func, image, style);
+    public static Rect GUILayoutWindow(int id, Rect screenRect, GUI.WindowFunction func, GUIContent content, params GUILayoutOption[] options)
+    {
+        r = GUILayout.Window(id, screenRect, func, content, options);
 
-            return UpdateList(id, r, id.ToString());
-        }
-        public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, string text, GUIStyle style)
-        {
-            r = GUI.Window(id, clientRect, func, text, style);
+        return UpdateList(id, r, id.ToString());
+    }
 
-            return UpdateList(id, r, text);
-        }
-        public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, GUIContent content)
-        {
-            r = GUI.Window(id, clientRect, func, content);
+    public static Rect GUILayoutWindow(int id, Rect screenRect, GUI.WindowFunction func, Texture image, params GUILayoutOption[] options)
+    {
+        r = GUILayout.Window(id, screenRect, func, image, options);
 
-            return UpdateList(id, r, id.ToString());
+        return UpdateList(id, r, id.ToString());
+    }
 
-        }
-        public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, Texture image)
-        {
-            r = GUI.Window(id, clientRect, func, image);
+    public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, Texture image, GUIStyle style)
+    {
+        r = GUI.Window(id, clientRect, func, image, style);
 
-            return UpdateList(id, r, id.ToString());
+        return UpdateList(id, r, id.ToString());
+    }
+    public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, string text, GUIStyle style)
+    {
+        r = GUI.Window(id, clientRect, func, text, style);
 
-        }
-        public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, string text)
-        {
-            r = GUI.Window(id, clientRect, func, text);
+        return UpdateList(id, r, text);
+    }
+    public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, GUIContent content)
+    {
+        r = GUI.Window(id, clientRect, func, content);
 
-            return UpdateList(id, r, text);
-        }
-        public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, GUIContent title, GUIStyle style)
-        {
-            r = GUI.Window(id, clientRect, func, title, style);
+        return UpdateList(id, r, id.ToString());
 
-            return UpdateList(id, r, title.ToString());
-        }
+    }
+    public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, Texture image)
+    {
+        r = GUI.Window(id, clientRect, func, image);
 
-        public static Rect GUILayoutWindow(int id, Rect screenRect, UnityEngine.GUI.WindowFunction func, Texture image, GUIStyle style, params GUILayoutOption[] options)
-        {
-            r = GUILayout.Window(id, screenRect, func, image, style, options);
-            return UpdateList(id, r, id.ToString());
-        }
-        public static Rect GUILayoutWindow(int id, Rect screenRect, UnityEngine.GUI.WindowFunction func, GUIContent content, GUIStyle style, params GUILayoutOption[] options)
-        {
-            r = GUILayout.Window(id, screenRect, func, content, style, options);
-            return UpdateList(id, r, id.ToString());
-        }
+        return UpdateList(id, r, id.ToString());
 
-        public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, string text)
-        {
-            r = GUI.ModalWindow(id, clientRect, func, text);
-            return UpdateList(id, r, id.ToString());
-        }
-        public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, Texture image)
-        {
-            r = GUI.ModalWindow(id, clientRect, func, image);
-            return UpdateList(id, r, id.ToString());
-        }
-        public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, GUIContent content)
-        {
-            r = GUI.ModalWindow(id, clientRect, func, content);
-            return UpdateList(id, r, id.ToString());
-        }
-        public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, string text, GUIStyle style)
-        {
-            r = GUI.ModalWindow(id, clientRect, func, text, style);
-            return UpdateList(id, r, id.ToString());
-        }
-        public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, Texture image, GUIStyle style)
-        {
-            r = GUI.ModalWindow(id, clientRect, func, image, style);
-            return UpdateList(id, r, id.ToString());
-        }
-        public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, GUIContent content, GUIStyle style)
-        {
-            r = GUI.ModalWindow(id, clientRect, func, content, style);
-            return UpdateList(id, r, id.ToString());
-        }
+    }
+    public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, string text)
+    {
+        r = GUI.Window(id, clientRect, func, text);
+
+        return UpdateList(id, r, text);
+    }
+    public static Rect GUIWindow(int id, Rect clientRect, GUI.WindowFunction func, GUIContent title, GUIStyle style)
+    {
+        r = GUI.Window(id, clientRect, func, title, style);
+
+        return UpdateList(id, r, title.ToString());
+    }
+
+    public static Rect GUILayoutWindow(int id, Rect screenRect, UnityEngine.GUI.WindowFunction func, Texture image, GUIStyle style, params GUILayoutOption[] options)
+    {
+        r = GUILayout.Window(id, screenRect, func, image, style, options);
+        return UpdateList(id, r, id.ToString());
+    }
+    public static Rect GUILayoutWindow(int id, Rect screenRect, UnityEngine.GUI.WindowFunction func, GUIContent content, GUIStyle style, params GUILayoutOption[] options)
+    {
+        r = GUILayout.Window(id, screenRect, func, content, style, options);
+        return UpdateList(id, r, id.ToString());
+    }
+
+    public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, string text)
+    {
+        r = GUI.ModalWindow(id, clientRect, func, text);
+        return UpdateList(id, r, id.ToString());
+    }
+    public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, Texture image)
+    {
+        r = GUI.ModalWindow(id, clientRect, func, image);
+        return UpdateList(id, r, id.ToString());
+    }
+    public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, GUIContent content)
+    {
+        r = GUI.ModalWindow(id, clientRect, func, content);
+        return UpdateList(id, r, id.ToString());
+    }
+    public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, string text, GUIStyle style)
+    {
+        r = GUI.ModalWindow(id, clientRect, func, text, style);
+        return UpdateList(id, r, id.ToString());
+    }
+    public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, Texture image, GUIStyle style)
+    {
+        r = GUI.ModalWindow(id, clientRect, func, image, style);
+        return UpdateList(id, r, id.ToString());
+    }
+    public static Rect GUIModalWindow(int id, Rect clientRect, UnityEngine.GUI.WindowFunction func, GUIContent content, GUIStyle style)
+    {
+        r = GUI.ModalWindow(id, clientRect, func, content, style);
+        return UpdateList(id, r, id.ToString());
     }
 }

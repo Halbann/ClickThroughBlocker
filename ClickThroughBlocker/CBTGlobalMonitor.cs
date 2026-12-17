@@ -1,33 +1,32 @@
 ﻿using UnityEngine;
 
-namespace ClickThroughFix
+namespace ClickThroughFix;
+
+// This monitor deletes closed windows from the internal list
+// Needed for FocusFollowsWindow only
+
+[KSPAddon(KSPAddon.Startup.AllGameScenes, false)]
+class CBTGlobalMonitor : MonoBehaviour
 {
-    // This monitor deletes closed windows from the internal list
-    // Needed for FocusFollowsWindow only
-
-    [KSPAddon(KSPAddon.Startup.AllGameScenes, false)]
-    class CBTGlobalMonitor : MonoBehaviour
+    void Start()
     {
-        void Start()
-        {
-            FocusLock.focusLockDict.Clear();
-        }
+        FocusLock.focusLockDict.Clear();
+    }
 
-        static internal long globalTimeTics = 0;
-        void FixedUpdate()
-        {
-            globalTimeTics++;
+    static internal long globalTimeTics = 0;
+    void FixedUpdate()
+    {
+        globalTimeTics++;
 
-            if (Settings.focusFollowsclick)
+        if (Settings.focusFollowsclick)
+        {
+            foreach (var w in FocusLock.focusLockDict)
             {
-                foreach (var w in FocusLock.focusLockDict)
+                if (w.Value.win.lastUpdated < globalTimeTics - 4)
                 {
-                    if (w.Value.win.lastUpdated < globalTimeTics - 4)
-                    {
-                        FocusLock.FreeLock(w.Key);
-                        w.Value.win.OnDestroy();
-                        break;
-                    }
+                    FocusLock.FreeLock(w.Key);
+                    w.Value.win.OnDestroy();
+                    break;
                 }
             }
         }

@@ -1,27 +1,26 @@
 ﻿using UnityEngine;
 
-namespace ClearAllInputLocks
-{
-    [KSPAddon(KSPAddon.Startup.AllGameScenes, false)]
-    class SceneChangeCleanup : MonoBehaviour
-    {
-        void Start()
-        {
-            GameEvents.onGameSceneLoadRequested.Add(onGameSceneLoadRequested);
-        }
-        void OnDestroy()
-        {
-            GameEvents.onGameSceneLoadRequested.Remove(onGameSceneLoadRequested);
-        }
+namespace ClearAllInputLocks;
 
-        bool ongameSceneLoadRequestedCalled = false;
-        void onGameSceneLoadRequested(GameScenes gs)
+[KSPAddon(KSPAddon.Startup.AllGameScenes, false)]
+class SceneChangeCleanup : MonoBehaviour
+{
+    void Start()
+    {
+        GameEvents.onGameSceneLoadRequested.Add(onGameSceneLoadRequested);
+    }
+    void OnDestroy()
+    {
+        GameEvents.onGameSceneLoadRequested.Remove(onGameSceneLoadRequested);
+    }
+
+    bool ongameSceneLoadRequestedCalled = false;
+    void onGameSceneLoadRequested(GameScenes gs)
+    {
+        if (!ongameSceneLoadRequestedCalled)
         {
-            if (!ongameSceneLoadRequestedCalled)
-            {
-                ongameSceneLoadRequestedCalled = true;
-                InputLockManager.ClearControlLocks();
-            }
+            ongameSceneLoadRequestedCalled = true;
+            InputLockManager.ClearControlLocks();
         }
     }
 }
