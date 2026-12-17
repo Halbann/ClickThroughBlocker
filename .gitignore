@@ -237,3 +237,6 @@ $RECYCLE.BIN/
 
 # release.ps1 output
 Builds/
+
+# Text files copied in by the build
+GameData/*/*.txt

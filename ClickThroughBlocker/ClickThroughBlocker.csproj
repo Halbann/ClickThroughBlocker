@@ -36,6 +36,10 @@
 	<ItemGroup>
 		<PackageReference Include="KSPBuildTools" Version="1.1.1" />
 	</ItemGroup>
+	<!-- Copy text files -->
+	<Target Name="CopyTextFiles" AfterTargets="Build" BeforeTargets="CopyToGame">
+		<Copy SourceFiles="$(RepoRoot)CHANGELOG.md" DestinationFiles="$(KSPBT_ModRoot)Changelog.txt" />
+	</Target>
 	<!-- Copy mod folder to game -->
 	<Target Name="CopyToGame" AfterTargets="Build;KSPBT_GenerateVersionFile" Condition="'$(Configuration)' == 'Debug'">
 		<ItemGroup>
